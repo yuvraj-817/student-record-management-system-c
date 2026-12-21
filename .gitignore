@@ -1,0 +1,19 @@
+# Executable files
+*.exe
+*.out
+*.o
+
+# Student records (personal data)
+student_record.txt
+data/student_record.txt
+
+# Temporary and log files
+*.tmp
+*.log
+
+# Editor settings
+.vscode/
+
+# System files
+.DS_Store
+Thumbs.db
