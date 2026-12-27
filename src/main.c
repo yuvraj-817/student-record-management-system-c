@@ -1,6 +1,13 @@
 // Develop a menu-driven Student Record Management System in C using structures and file handling to add, view, and search student records, with permanent data storage and input validation.
 
 #include <stdio.h>
+#include <string.h>
+#include <stdbool.h>
+#include <stdlib.h>
+#include <ctype.h>
+#include <math.h>
+
+#define BUFFER_SIZE 4096
 
 struct Student
 {
@@ -12,44 +19,60 @@ struct Student
 void display_menu();
 
 int add_student();
-
 int view_students();
-
 int search_student();
-
 int add_multiple_students();
+int change_Record();
+int calculate_max_width(FILE *file, int max_width[3]);
+int max(int x, int y);
 
-int file_close(FILE *x);
+bool close_file(FILE *file);
+bool validate_integer(char *string, int *integer);
+bool validate_name(char *string, char *final_string);
+bool validate_marks(char *string, float *number);
+
+bool is_an_integer = true;
+bool is_an_string = true;
+bool is_a_float = true;
+
+char buffer_string[BUFFER_SIZE];
 
 int main()
 {
     int choice;
-    int go_to_main_menu = 1;
+
+    int user_selection = 1;
 
     do
     {
-        display_menu();
 
-        if (scanf("%d", &choice) != 1)
+        do
         {
-            printf("Invalid input!\n\n");
+            display_menu();
 
-            int ch;
+            fgets(buffer_string, BUFFER_SIZE, stdin);
 
-            while ((ch = getchar()) != '\n' && ch != EOF)
+            is_an_integer = validate_integer(buffer_string, &choice);
+
+            if (!is_an_integer)
             {
+                printf("ERROR : Invalid Input!!!\n\n");
+
+                printf("Please enter a valid input.\n\n");
             }
-            continue;
-        }
 
-        if (choice < 1 || choice > 5)
-        {
-            printf("Input Out of Range!!\n\n");
+            if (is_an_integer && (choice < 1 || choice > 6))
+            {
+                printf("ERROR : Invalid Input!!!\n\n");
 
-            continue;
-        }
+                printf("Please enter a valid input.\n\n");
 
-        if (choice == 5)
+                is_an_integer = false;
+            }
+
+        } while (!is_an_integer);
+
+        if (choice == 6)
         {
             printf("Exiting....\n");
 
@@ -60,7 +83,7 @@ int main()
         {
         case 1:
         {
-            if (add_student() != 0)
+            if (add_student())
             {
                 return 1;
             }
@@ -70,7 +93,7 @@ int main()
 
         case 2:
         {
-            if (view_students() != 0)
+            if (view_students())
             {
                 return 1;
             }
@@ -80,7 +103,7 @@ int main()
 
         case 3:
         {
-            if (search_student() != 0)
+            if (search_student())
             {
                 return 1;
             }
@@ -90,7 +113,17 @@ int main()
 
         case 4:
         {
-            if (add_multiple_students() != 0)
+            if (add_multiple_students())
+            {
+                return 1;
+            }
+
+            break;
+        }
+
+        case 5:
+        {
+            if (change_Record())
             {
                 return 1;
             }
@@ -102,39 +135,42 @@ int main()
             break;
         }
 
-        int try_again = 0;
-
         do
         {
-            printf("Do you want to Go to Menu (Yes - 1 /No - 0) : ");
+            printf("Do you want to continue calculations (Yes = 1, No = 0) : ");
 
-            if (scanf("%d", &go_to_main_menu) != 1)
+            fgets(buffer_string, BUFFER_SIZE, stdin);
+
+            is_an_integer = validate_integer(buffer_string, &user_selection);
+
+            if (!is_an_integer)
             {
-                printf("Invalid input!\n\n");
+                printf("ERROR : Invalid Input!!!\n\n");
 
-                int ch;
-
-                while ((ch = getchar()) != '\n' && ch != EOF)
-                {
-                }
-
-                try_again = 1;
+                printf("Please enter a valid input.\n\n");
 
                 continue;
             }
 
-            if (go_to_main_menu != 0 && go_to_main_menu != 1)
+            if (is_an_integer && user_selection != 0 && user_selection != 1)
             {
-                printf("Invalid Input!!!\n\n");
+                printf("ERROR : Invalid Input!!!\n\n");
 
-                try_again = 1;
+                printf("Please enter a valid input.\n\n");
 
-                continue;
+                is_an_integer = false;
             }
 
-        } while (try_again);
+        } while (!is_an_integer);
 
-    } while (go_to_main_menu);
+        printf("\n");
+
+    } while (user_selection);
+
+    if (!user_selection)
+    {
+        printf("Exiting...\n\n");
+    }
 
     return 0;
 }
@@ -142,12 +178,13 @@ int main()
 void display_menu()
 {
 
-    printf("OPTIONS : \n");
+    printf("OPTIONS : \n\n");
     printf("1. Add a Student Record\n");
     printf("2. View all Students records\n");
     printf("3. Search for a student using their roll number\n");
     printf("4. Add multiple records without deleting existing ones\n");
-    printf("5. Exit\n");
+    printf("5. Change an existing record of a student\n");
+    printf("6. Exit\n");
     printf("========================================\n");
     printf("Enter choice : ");
 }
@@ -167,109 +204,119 @@ int add_student()
 
     if (ptr == NULL)
     {
-        printf("Unable to open or create the file!!\n\n");
+        printf("ERROR: Unable to Open the file!!!\n\n");
 
         return 1;
     }
 
     printf("Enter the Following Datails : \n");
 
-    printf("Roll Number of the student : ");
-
-    if (scanf("%d", &temp_roll_no) != 1)
+    do
     {
+        printf("Roll Number of the student : ");
 
-        printf("Invalid Input!!!\n\n");
+        fgets(buffer_string, BUFFER_SIZE, stdin);
 
-        if (file_close(ptr) != 0)
+        is_an_integer = validate_integer(buffer_string, &temp_roll_no);
+
+        if (!is_an_integer)
         {
-            return 1;
+            printf("ERROR : Invalid Input!!!\n\n");
+
+            printf("Please enter a valid input.\n\n");
+
+            continue;
         }
 
-        return 1;
-    }
-
-    if (temp_roll_no <= 0)
-    {
-        printf("Roll number can't be Negative or equal to 0.\n\n");
-
-        if (file_close(ptr) != 0)
+        if (is_an_integer && temp_roll_no < 1)
         {
-            return 1;
+            printf("Roll number can't be Negative or equal to 0.\n\n");
+
+            printf("Please enter a valid input.\n\n");
+
+            is_an_integer = false;
+
+            continue;
         }
 
-        return 0;
-    }
-
-    while (fscanf(ptr, "%d|%49[^|]|%f", &s.roll, s.name, &s.marks) == 3)
-    {
-        if (s.roll == temp_roll_no)
+        while (fscanf(ptr, "%d| %49[^|]|%f",
+                      &s.roll,
+                      s.name,
+                      &s.marks) == 3)
         {
-
-            found = 1;
-
-            printf("ERROR : Roll number already exist!!!\n\n");
-
-            if (file_close(ptr) != 0)
+            if (s.roll == temp_roll_no)
             {
-                return 1;
-            }
 
-            return 0;
+                found = 1;
+
+                printf("ERROR : Roll number already exist!!!\n\n");
+
+                is_an_integer = false;
+
+                break;
+            }
         }
-    }
+
+    } while (!is_an_integer);
 
     if (found == 0)
     {
         s.roll = temp_roll_no;
 
-        printf("Enter name of the student : ");
-
-        if (scanf(" %49[^\n]", s.name) != 1)
+        do
         {
 
-            printf("Invalid Input!!!\n\n");
+            char buffer_student_name[50];
 
-            if (file_close(ptr) != 0)
+            printf("Enter name of the student : ");
+
+            fgets(buffer_student_name, 50, stdin);
+
+            is_an_string = validate_name(buffer_student_name, s.name);
+
+            if (!is_an_string)
             {
-                return 1;
+                printf("ERROR : Invalid Input!!!\n\n");
+
+                printf("Please enter a valid input.\n\n");
             }
 
-            return 1;
-        }
+        } while (!is_an_string);
 
-        printf("Enter marks of the student : ");
-
-        if (scanf("%f", &s.marks) != 1)
+        do
         {
+            printf("Enter marks of the student : ");
 
-            printf("Invalid Input!!!\n\n");
+            fgets(buffer_string, BUFFER_SIZE, stdin);
 
-            if (file_close(ptr) != 0)
+            is_a_float = validate_marks(buffer_string, &s.marks);
+
+            if (!is_a_float)
             {
-                return 1;
+                printf("ERROR : Invalid Input!!!\n\n");
+
+                printf("Please enter a valid input.\n\n");
+
+                continue;
             }
 
-            return 1;
-        }
-
-        if (s.marks > 100 || s.marks < 0)
-        {
-            printf("Marks can't be Negative or Greater than 100.\n\n");
-
-            if (file_close(ptr) != 0)
+            if (is_a_float && (s.marks > 100 || s.marks < 0))
             {
-                return 1;
+                printf("Marks can't be Negative or Greater than 100.\n\n");
+
+                is_a_float = false;
             }
 
-            return 0;
-        }
+        } while (!is_a_float);
 
-        if (fprintf(ptr, "%d|%s|%.2f\n", s.roll, s.name, s.marks) < 0)
+        if (fprintf(ptr, "%d|%s|%.2f\n",
+                    s.roll,
+                    s.name,
+                    s.marks) < 0)
         {
             printf("File writing unsuccessful!!!\n\n");
 
-            if (file_close(ptr) != 0)
+            if (!close_file(ptr))
             {
                 return 1;
             }
@@ -278,7 +325,7 @@ int add_student()
         }
     }
 
-    if (file_close(ptr) != 0)
+    if (!close_file(ptr))
     {
         return 1;
     }
@@ -293,24 +340,42 @@ int view_students()
 
     FILE *ptr = NULL;
 
-    int ch;
+    struct Student s;
+
+    int digit_count;
+
+    int total_students = 0;
 
     ptr = fopen("student_record.txt", "r");
 
     if (ptr == NULL)
     {
-        printf("Unable to open file!!!\n\n");
+        printf("ERROR : Unable to open the file");
 
         return 1;
     }
 
-    ch = fgetc(ptr);
-
-    if (ch == EOF)
+    while (fscanf(ptr, "%d|%49[^|]|%f",
+                  &s.roll,
+                  s.name,
+                  &s.marks) == 3)
     {
-        printf("No records available.\n\n");
+        total_students++;
+    }
 
-        if (file_close(ptr) != 0)
+    rewind(ptr);
+
+    printf("\nTotal Students : %d\n\n", total_students);
+
+    int table_width[3];
+
+    int total_rows = calculate_max_width(ptr, table_width);
+
+    if (total_rows == 0)
+    {
+        printf("No Records Available.\n\n");
+
+        if (!close_file(ptr))
         {
             return 1;
         }
@@ -320,12 +385,143 @@ int view_students()
 
     rewind(ptr);
 
-    while ((ch = fgetc(ptr)) != EOF)
+    char heading[3][100] = {
+        "Roll Number",
+        "Name",
+        "Marks"};
+
+    int max_width[3];
+
+    for (int i = 0; i < 3; i++)
     {
-        printf("%c", ch);
+        max_width[i] = max(table_width[i], strlen(heading[i])) + 2;
     }
 
-    if (file_close(ptr) != 0)
+    printf("+");
+
+    for (int i = 0; i < 3; i++)
+    {
+
+        for (int j = 0; j < max_width[i]; j++)
+        {
+            printf("-");
+        }
+
+        printf("+");
+    }
+
+    printf("\n");
+
+    printf("|");
+
+    for (int i = 0; i < 3; i++)
+    {
+        int left_padding = (max_width[i] - strlen(heading[i])) / 2;
+
+        int right_padding = max_width[i] - strlen(heading[i]) - left_padding;
+
+        printf("%*s%s%*s|",
+               left_padding, "",
+               heading[i],
+               right_padding, "");
+    }
+
+    printf("\n");
+
+    printf("+");
+
+    for (int i = 0; i < 3; i++)
+    {
+
+        for (int j = 0; j < max_width[i]; j++)
+        {
+            printf("-");
+        }
+
+        printf("+");
+    }
+
+    printf("\n");
+
+    int row_count = 0;
+
+    while (row_count < total_rows)
+    {
+        if (fscanf(ptr, "%d |%49[^|]|%f",
+                   &s.roll,
+                   s.name,
+                   &s.marks) != 3)
+        {
+            break;
+        }
+
+        printf("|");
+
+        digit_count = 0;
+
+        int student_roll_number = s.roll;
+
+        while (student_roll_number > 0)
+        {
+            digit_count++;
+
+            student_roll_number = student_roll_number / 10;
+        }
+
+        int left_padding = (max_width[0] - digit_count) / 2;
+
+        int right_padding = max_width[0] - digit_count - left_padding;
+
+        printf("%*s%d%*s|",
+               left_padding, "",
+               s.roll,
+               right_padding, "");
+
+        printf(" %-*s|",
+               max_width[1] - 1,
+               s.name);
+
+        char float_length_buffer[100];
+
+        int float_length;
+
+        float_length = snprintf(float_length_buffer, sizeof(float_length_buffer), "%.2f", s.marks);
+
+        if (s.marks == 0)
+        {
+            float_length = 1;
+        }
+
+        left_padding = (max_width[2] - float_length) / 2;
+
+        right_padding = max_width[2] - float_length - left_padding;
+
+        printf("%*s%.2f%*s|",
+               left_padding, "",
+               s.marks,
+               right_padding, "");
+
+        printf("\n");
+
+        row_count++;
+    }
+
+    printf("+");
+
+    for (int i = 0; i < 3; i++)
+    {
+
+        for (int j = 0; j < max_width[i]; j++)
+        {
+            printf("-");
+        }
+
+        printf("+");
+    }
+
+    printf("\n\n");
+
+    if (!close_file(ptr))
     {
         return 1;
     }
@@ -338,6 +534,8 @@ int search_student()
     FILE *ptr = NULL;
 
     struct Student s;
+
+    int found = 0;
 
     ptr = fopen("student_record.txt", "r");
 
@@ -354,7 +552,7 @@ int search_student()
     {
         printf("No records available.\n\n");
 
-        if (file_close(ptr) != 0)
+        if (!close_file(ptr))
         {
             return 1;
         }
@@ -366,24 +564,42 @@ int search_student()
 
     int user_input;
 
-    printf("Enter the roll number of the student : ");
-
-    if (scanf("%d", &user_input) != 1)
+    do
     {
 
-        printf("Invalid Input!!!\n\n");
+        printf("Enter the Roll Number of the student : ");
 
-        if (file_close(ptr) != 0)
+        fgets(buffer_string, BUFFER_SIZE, stdin);
+
+        is_an_integer = validate_integer(buffer_string, &user_input);
+
+        if (!is_an_integer)
         {
-            return 1;
+            printf("ERROR : Invalid Input!!!\n\n");
+
+            printf("Please enter a valid input.\n\n");
+
+            continue;
         }
 
-        return 1;
+        if (is_an_integer && user_input < 1)
+        {
+            printf("Roll number can't be Negative or equal to 0.\n\n");
+
+            printf("Please enter a valid input.\n\n");
+
+            is_an_integer = false;
+
+            continue;
+        }
     }
 
-    int found = 0;
+    while (!is_an_integer);
 
-    while (fscanf(ptr, "%d|%49[^|]|%f", &s.roll, s.name, &s.marks) == 3)
+    while (fscanf(ptr, "%d|%49[^|]|%f",
+                  &s.roll,
+                  s.name,
+                  &s.marks) == 3)
     {
         if (s.roll == user_input)
         {
@@ -403,7 +619,7 @@ int search_student()
         printf("Unable to found student record!!!\n\n");
     }
 
-    if (file_close(ptr) != 0)
+    if (!close_file(ptr))
     {
         return 1;
     }
@@ -424,22 +640,38 @@ int add_multiple_students()
 
     int temp_roll_no;
 
-    printf("Number of students : ");
+    int found = 0;
 
-    if (scanf("%d", &no_of_students) != 1)
+    do
     {
 
-        printf("Invalid Input!!!\n\n");
+        printf("Enter the Number of Students : ");
 
-        return 1;
-    }
+        fgets(buffer_string, BUFFER_SIZE, stdin);
 
-    if (no_of_students < 1)
-    {
-        printf("Can't accept this input!!!\n\n");
+        is_an_integer = validate_integer(buffer_string, &no_of_students);
 
-        return 0;
-    }
+        if (!is_an_integer)
+        {
+            printf("\nERROR : Invalid Input!!!\n\n");
+
+            printf("Please enter a valid input.\n\n");
+
+            continue;
+        }
+
+        if (is_an_integer && no_of_students < 2)
+        {
+            printf("A minimum of 2 students is required.\n\n");
+
+            printf("Please enter a valid input.\n\n");
+
+            is_an_integer = false;
+
+            continue;
+        }
+
+    } while (!is_an_integer);
 
     ptr = fopen("student_record.txt", "a+");
 
@@ -452,109 +684,112 @@ int add_multiple_students()
 
     for (i = 1; i <= no_of_students; i++)
     {
-        int found = 0;
-        while (1)
+
+        do
         {
-
-            found = 0;
-
             rewind(ptr);
 
-            printf("Enter roll number of student %d : ", i);
+            printf("Enter the Roll Number of student %d : ", i);
 
-            if (scanf("%d", &temp_roll_no) != 1)
+            fgets(buffer_string, BUFFER_SIZE, stdin);
+
+            is_an_integer = validate_integer(buffer_string, &temp_roll_no);
+
+            if (!is_an_integer)
             {
+                printf("ERROR : Invalid Input!!!\n\n");
 
-                printf("Invalid Input!!!\n\n");
-
-                int ch;
-
-                while ((ch = getchar()) != '\n' && ch != EOF)
-                {
-                }
+                printf("Please enter a valid input.\n\n");
 
                 continue;
             }
 
-            if (temp_roll_no <= 0)
+            if (is_an_integer && temp_roll_no < 1)
             {
-                printf("Roll number can't be Negative or rqual to 0.\n\n");
+                printf("Roll Number can't be negative.\n\n");
+
+                printf("Please enter a valid input.\n\n");
+
+                is_an_integer = false;
 
                 continue;
             }
 
-            while (fscanf(ptr, "%d|%49[^|]|%f", &s.roll, s.name, &s.marks) == 3)
+            while (fscanf(ptr, "%d|%49[^|]|%f",
+                          &s.roll,
+                          s.name,
+                          &s.marks) == 3)
             {
                 if (s.roll == temp_roll_no)
                 {
 
                     printf("ERROR : Roll number already exist!!!\n\n");
 
-                    found = 1;
+                    is_an_integer = false;
 
                     break;
                 }
             }
-
-            if (found)
-            {
-                continue;
-            }
-
-            break;
-        }
+        } while (!is_an_integer);
 
         if (found == 0)
         {
             s.roll = temp_roll_no;
 
-            printf("Enter name of student %d : ", i);
-
-            if (scanf(" %49[^\n]", s.name) != 1)
+            do
             {
 
-                printf("Invalid Input!!!\n\n");
+                char buffer_student_name[50];
 
-                if (file_close(ptr) != 0)
+                printf("Enter name of the student %d : ", i);
+
+                fgets(buffer_student_name, 50, stdin);
+
+                is_an_string = validate_name(buffer_student_name, s.name);
+
+                if (!is_an_string)
                 {
-                    return 1;
+                    printf("ERROR : Invalid Input!!!\n\n");
+
+                    printf("Please enter a valid input.\n\n");
                 }
 
-                return 1;
-            }
+            } while (!is_an_string);
 
-            printf("Enter marks of student %d : ", i);
-
-            if (scanf("%f", &s.marks) != 1)
+            do
             {
+                printf("Enter marks of the student %d : ", i);
 
-                printf("Invalid Input!!!\n\n");
+                fgets(buffer_string, BUFFER_SIZE, stdin);
 
-                if (file_close(ptr) != 0)
+                is_a_float = validate_marks(buffer_string, &s.marks);
+
+                if (!is_a_float)
                 {
-                    return 1;
+                    printf("ERROR : Invalid Input!!!\n\n");
+
+                    printf("Please enter a valid input.\n\n");
+
+                    continue;
                 }
 
-                return 1;
-            }
-
-            if (s.marks > 100 || s.marks < 0)
-            {
-                printf("Marks can't be Negative or Greater than 100.\n\n");
-
-                if (file_close(ptr) != 0)
+                if (is_a_float && (s.marks > 100 || s.marks < 0))
                 {
-                    return 1;
+                    printf("Marks can't be Negative or Greater than 100.\n\n");
+
+                    is_a_float = false;
                 }
 
-                return 0;
-            }
+            } while (!is_a_float);
 
-            if (fprintf(ptr, "%d|%s|%.2f\n", s.roll, s.name, s.marks) < 0)
+            if (fprintf(ptr, "%d|%s|%.2f\n",
+                        s.roll,
+                        s.name,
+                        s.marks) < 0)
             {
                 printf("File writing unsuccessful!!!\n\n");
 
-                if (file_close(ptr) != 0)
+                if (!close_file(ptr))
                 {
                     return 1;
                 }
@@ -564,7 +799,7 @@ int add_multiple_students()
         }
     }
 
-    if (file_close(ptr) != 0)
+    if (!close_file(ptr))
     {
         return 1;
     }
@@ -574,13 +809,597 @@ int add_multiple_students()
     return 0;
 }
 
-int file_close(FILE *x)
+bool close_file(FILE *file)
 {
 
-    if (fclose(x) != 0)
+    if (fclose(file) != 0)
+    {
+        printf("ERROR : Unable to close the file!!!\n\n");
+
+        file = NULL;
+
+        return false;
+    }
+
+    file = NULL;
+
+    return true;
+}
+
+bool validate_integer(char *string, int *integer)
+{
+
+    int i = 0;
+
+    int string_length;
+
+    int buffer_index = 0;
+
+    char integer_buffer[BUFFER_SIZE];
+
+    while (isspace(string[i]))
+    {
+        i++;
+    }
+
+    string_length = strlen(string);
+
+    if (string_length == i)
+    {
+        return false;
+    }
+
+    if (string[i] == '-')
+    {
+        integer_buffer[buffer_index] = '-';
+
+        buffer_index++;
+
+        i++;
+
+        if (!isdigit(string[i]))
+        {
+            return false;
+        }
+    }
+
+    while (i < string_length && !isspace(string[i]))
+    {
+        if (!isdigit(string[i]))
+        {
+            return false;
+        }
+
+        integer_buffer[buffer_index] = string[i];
+
+        buffer_index++;
+
+        i++;
+    }
+
+    integer_buffer[buffer_index] = '\0';
+
+    while (isspace(string[i]))
+    {
+        i++;
+    }
+
+    if (string[i] != '\0')
+    {
+        return false;
+    }
+
+    *integer = atoi(integer_buffer);
+
+    return true;
+}
+
+bool validate_name(char *string, char *final_string)
+{
+
+    int i = 0;
+
+    int string_length;
+
+    int buffer_index = 0;
+
+    int end = strlen(string);
+
+    char string_buffer[BUFFER_SIZE];
+
+    while (isspace(string[i]))
+    {
+        i++;
+    }
+
+    while (end > i && isspace((unsigned char)string[end - 1]))
+    {
+        end--;
+    }
+
+    string_length = strlen(string);
+
+    if (string_length == i)
+    {
+        return false;
+    }
+
+    while (i < end)
+    {
+        if ((string[i] < 'a' || string[i] > 'z') && (string[i] < 'A' || string[i] > 'Z'))
+        {
+            return false;
+        }
+
+        string_buffer[buffer_index] = string[i];
+
+        buffer_index++;
+
+        i++;
+    }
+
+    string_buffer[buffer_index] = '\0';
+
+    *final_string = atoi(string_buffer);
+
+    return true;
+}
+
+bool validate_marks(char *string, float *number)
+{
+
+    int i = 0;
+
+    int string_length;
+
+    int buffer_index = 0;
+
+    int decimal_count = 0;
+
+    char double_buffer[BUFFER_SIZE];
+
+    while (isspace(string[i]))
+    {
+        i++;
+    }
+
+    string_length = strlen(string);
+
+    if (string_length == i)
+    {
+        return false;
+    }
+
+    if (string[i] == '-')
+    {
+        double_buffer[buffer_index] = '-';
+
+        buffer_index++;
+
+        i++;
+
+        if (!isdigit(string[i]) && string[i] != '.')
+        {
+            return false;
+        }
+    }
+
+    if (string[i] == '.')
+    {
+        double_buffer[buffer_index] = '.';
+
+        buffer_index++;
+
+        i++;
+
+        if (!isdigit(string[i]))
+        {
+            return false;
+        }
+    }
+
+    while (i < string_length && !isspace(string[i]))
+    {
+        if (!isdigit(string[i]) && string[i] != '.')
+        {
+            return false;
+        }
+
+        if (string[i] == '.')
+        {
+            decimal_count++;
+        }
+
+        double_buffer[buffer_index] = string[i];
+
+        buffer_index++;
+
+        i++;
+    }
+
+    if (decimal_count > 1)
+    {
+        return false;
+    }
+
+    double_buffer[buffer_index] = '\0';
+
+    while (isspace(string[i]))
+    {
+        i++;
+    }
+
+    if (string[i] != '\0')
+    {
+        return false;
+    }
+
+    *number = atof(double_buffer);
+
+    return true;
+}
+
+int calculate_max_width(FILE *file, int max_width[3])
+{
+
+    struct Student s;
+
+    int width_array[BUFFER_SIZE][3];
+
+    int i = 0;
+
+    while (fscanf(file, "%d| %49[^|]|%f",
+                  &s.roll,
+                  s.name,
+                  &s.marks) == 3)
+    {
+
+        int digit_count = 0;
+
+        int student_roll_number = s.roll;
+
+        while (student_roll_number > 0)
+        {
+            digit_count++;
+
+            student_roll_number = student_roll_number / 10;
+        }
+
+        width_array[i][0] = digit_count;
+
+        width_array[i][1] = strlen(s.name);
+
+        char float_length_buffer[100];
+
+        int float_length;
+
+        float_length = snprintf(float_length_buffer, sizeof(float_length_buffer), "%g", s.marks);
+
+        width_array[i][2] = float_length;
+
+        i++;
+    }
+
+    if (i == 0)
+    {
+        return 0;
+    }
+
+    for (int j = 0; j < 3; j++)
+    {
+
+        int largest_number = width_array[0][j];
+
+        for (int k = 1; k < i; k++)
+        {
+
+            if (width_array[k][j] > largest_number)
+            {
+                largest_number = width_array[k][j];
+            }
+        }
+
+        max_width[j] = largest_number;
+    }
+
+    return i;
+}
+
+int max(int x, int y)
+{
+
+    if (x > y)
+    {
+        return x;
+    }
+    else
+    {
+        return y;
+    }
+}
+
+int change_Record()
+{
+    FILE *file1 = NULL;
+
+    FILE *file2 = NULL;
+
+    file1 = fopen("student_record.txt", "r");
+
+    if (file1 == NULL)
+    {
+        printf("ERROR: Unable to Open the file!!!\n\n");
+
+        return 1;
+    }
+
+    struct Student s;
+
+    int user_input_roll;
+
+    int found = 0;
+
+    do
+    {
+
+        printf("Enter the Roll Number of the student : ");
+
+        fgets(buffer_string, BUFFER_SIZE, stdin);
+
+        is_an_integer = validate_integer(buffer_string, &user_input_roll);
+
+        if (!is_an_integer)
+        {
+            printf("ERROR : Invalid Input!!!\n\n");
+
+            printf("Please enter a valid input.\n\n");
+
+            continue;
+        }
+
+        if (is_an_integer && user_input_roll < 1)
+        {
+            printf("Roll Number can't be less than 1.\n\n");
+
+            printf("Please enter a valid input.\n\n");
+
+            is_an_integer = false;
+        }
+
+    } while (!is_an_integer);
+
+    while ((fscanf(file1, "%d| %49[^|]|%f",
+                   &s.roll,
+                   s.name,
+                   &s.marks)) == 3)
+    {
+        if (s.roll == user_input_roll)
+        {
+            found = 1;
+
+            break;
+        }
+    }
+
+    if (found == 0)
+    {
+        printf("Record Does Not exist.\n\n");
+        return 0;
+    }
+
+    rewind(file1);
+
+    file2 = fopen("temporary_records.txt", "w");
+
+    if (file1 == NULL)
+    {
+        printf("ERROR: Unable to Open the file!!!\n\n");
+
+        return 1;
+    }
+
+    while ((fscanf(file1, "%d| %49[^|]|%f",
+                   &s.roll,
+                   s.name,
+                   &s.marks)) == 3)
+    {
+        if (s.roll != user_input_roll)
+        {
+            fprintf(file2, "%d|%s|%.2f\n",
+                    s.roll,
+                    s.name,
+                    s.marks);
+        }
+        else
+        {
+            break;
+        }
+    }
+
+    int user_choice;
+
+    do
+    {
+
+        printf("What do you want to change : \n\n");
+        printf("1. Name\n");
+        printf("2. Marks\n");
+        printf("3. Both Name and Marks\n");
+        printf("4. Nothing\n\n");
+        printf("Enter your choice : ");
+
+        fgets(buffer_string, BUFFER_SIZE, stdin);
+
+        is_an_integer = validate_integer(buffer_string, &user_choice);
+
+        if (!is_an_integer)
+        {
+            printf("ERROR : Invalid Input!!!\n\n");
+
+            printf("Please enter a valid input.\n\n");
+
+            continue;
+        }
+
+        if (is_an_integer && (user_choice < 1 || user_choice > 4))
+        {
+            printf("Roll Number can't be less than 1 or greater than 4.\n\n");
+
+            printf("Please enter a valid input.\n\n");
+
+            is_an_integer = false;
+        }
+
+    } while (!is_an_integer);
+
+    if (user_choice == 4)
+    {
+        printf("\n");
+
+        return 0;
+    }
+
+    s.roll = user_input_roll;
+
+    switch (user_choice)
+    {
+    case 1:
+
+        do
+        {
+
+            char buffer_student_name[50];
+
+            printf("Enter the modified name of the student : ");
+
+            fgets(buffer_student_name, 50, stdin);
+
+            is_an_string = validate_name(buffer_student_name, s.name);
+
+            if (!is_an_string)
+            {
+                printf("ERROR : Invalid Input!!!\n\n");
+
+                printf("Please enter a valid input.\n\n");
+            }
+        } while (!is_an_string);
+
+        break;
+
+    case 2:
+
+        do
+        {
+            printf("Enter the modified marks of the student : ");
+
+            fgets(buffer_string, BUFFER_SIZE, stdin);
+
+            is_a_float = validate_marks(buffer_string, &s.marks);
+
+            if (!is_a_float)
+            {
+                printf("ERROR : Invalid Input!!!\n\n");
+
+                printf("Please enter a valid input.\n\n");
+
+                continue;
+            }
+
+            if (is_a_float && (s.marks > 100 || s.marks < 0))
+            {
+                printf("Marks can't be Negative or Greater than 100.\n\n");
+
+                is_a_float = false;
+            }
+
+        } while (!is_a_float);
+
+        break;
+
+    case 3:
+
+        do
+        {
+
+            char buffer_student_name[50];
+
+            printf("Enter the modified name of the student : ");
+
+            fgets(buffer_student_name, 50, stdin);
+
+            is_an_string = validate_name(buffer_student_name, s.name);
+
+            if (!is_an_string)
+            {
+                printf("ERROR : Invalid Input!!!\n\n");
+
+                printf("Please enter a valid input.\n\n");
+            }
+        } while (!is_an_string);
+
+        do
+        {
+            printf("Enter the modified marks of the student : ");
+
+            fgets(buffer_string, BUFFER_SIZE, stdin);
+
+            is_a_float = validate_marks(buffer_string, &s.marks);
+
+            if (!is_a_float)
+            {
+                printf("ERROR : Invalid Input!!!\n\n");
+
+                printf("Please enter a valid input.\n\n");
+
+                continue;
+            }
+
+            if (is_a_float && (s.marks > 100 || s.marks < 0))
+            {
+                printf("Marks can't be Negative or Greater than 100.\n\n");
+
+                is_a_float = false;
+            }
+
+        } while (!is_a_float);
+
+        break;
+
+    default:
+        break;
+    }
+
+    fprintf(file2, "%d|%s|%.2f\n",
+            s.roll,
+            s.name,
+            s.marks);
+
+    while (fscanf(file1, "%d| %49[^|]|%f\n",
+                  &s.roll,
+                  s.name,
+                  &s.marks) == 3)
+    {
+        fprintf(file2, "%d|%s|%.2f\n",
+                s.roll,
+                s.name,
+                s.marks);
+    }
+
+    if (!close_file(file1))
     {
         return 1;
     }
+
+    if (!close_file(file2))
+    {
+        return 1;
+    }
+
+    remove("student_record.txt");
+
+    rename("temporary_records.txt", "student_record.txt");
+
+    printf("Student record updated Successfully.\n\n");
 
     return 0;
 }

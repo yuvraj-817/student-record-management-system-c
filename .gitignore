@@ -5,7 +5,7 @@
 
 # Student records (personal data)
 student_record.txt
-data/student_record.txt
+Improvements.txt
 
 # Temporary and log files
 *.tmp
