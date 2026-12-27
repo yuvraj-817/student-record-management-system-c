@@ -23,6 +23,7 @@ int view_students();
 int search_student();
 int add_multiple_students();
 int change_Record();
+int delete_record();
 int calculate_max_width(FILE *file, int max_width[3]);
 int max(int x, int y);
 
@@ -61,7 +62,7 @@ int main()
                 printf("Please enter a valid input.\n\n");
             }
 
-            if (is_an_integer && (choice < 1 || choice > 6))
+            if (is_an_integer && (choice < 1 || choice > 7))
             {
                 printf("ERROR : Invalid Input!!!\n\n");
 
@@ -72,7 +73,7 @@ int main()
 
         } while (!is_an_integer);
 
-        if (choice == 6)
+        if (choice == 7)
         {
             printf("Exiting....\n");
 
@@ -131,6 +132,14 @@ int main()
             break;
         }
 
+        case 6:
+        {
+            if (delete_record())
+            {
+                return 1;
+            }
+        }
+
         default:
             break;
         }
@@ -184,7 +193,8 @@ void display_menu()
     printf("3. Search for a student using their roll number\n");
     printf("4. Add multiple records without deleting existing ones\n");
     printf("5. Change an existing record of a student\n");
-    printf("6. Exit\n");
+    printf("6. Delete a Student's  Record\n");
+    printf("7. Exit\n");
     printf("========================================\n");
     printf("Enter choice : ");
 }
@@ -940,7 +950,7 @@ bool validate_name(char *string, char *final_string)
 
     string_buffer[buffer_index] = '\0';
 
-    *final_string = atoi(string_buffer);
+    strcpy(final_string, string_buffer);
 
     return true;
 }
@@ -1133,6 +1143,15 @@ int change_Record()
         return 1;
     }
 
+    file2 = fopen("temporary_records.txt", "w");
+
+    if (file2 == NULL)
+    {
+        printf("ERROR: Unable to Open the file!!!\n\n");
+
+        return 1;
+    }
+
     struct Student s;
 
     int user_input_roll;
@@ -1189,16 +1208,7 @@ int change_Record()
 
     rewind(file1);
 
-    file2 = fopen("temporary_records.txt", "w");
-
-    if (file1 == NULL)
-    {
-        printf("ERROR: Unable to Open the file!!!\n\n");
-
-        return 1;
-    }
-
-    while ((fscanf(file1, "%d| %49[^|]|%f",
+        while ((fscanf(file1, "%d| %49[^|]|%f",
                    &s.roll,
                    s.name,
                    &s.marks)) == 3)
@@ -1383,6 +1393,96 @@ int change_Record()
                 s.roll,
                 s.name,
                 s.marks);
+    }
+
+    if (!close_file(file1))
+    {
+        return 1;
+    }
+
+    if (!close_file(file2))
+    {
+        return 1;
+    }
+
+    remove("student_record.txt");
+
+    rename("temporary_records.txt", "student_record.txt");
+
+    printf("Student record updated Successfully.\n\n");
+
+    return 0;
+}
+
+int delete_record()
+{
+
+    FILE *file1 = NULL;
+    FILE *file2 = NULL;
+
+    file1 = fopen("student_record.txt", "r");
+
+    if (file1 == NULL)
+    {
+        printf("ERROR: Unable to Open the file!!!\n\n");
+
+        return 1;
+    }
+
+    file2 = fopen("temporary_records.txt", "w");
+
+    if (file2 == NULL)
+    {
+        printf("ERROR: Unable to Open the file!!!\n\n");
+
+        return 1;
+    }
+
+    struct Student s;
+
+    int temp_roll_no;
+
+    do
+    {
+
+        printf("Enter the Roll Number of the student : ");
+
+        fgets(buffer_string, BUFFER_SIZE, stdin);
+
+        is_an_integer = validate_integer(buffer_string, &temp_roll_no);
+
+        if (!is_an_integer)
+        {
+            printf("ERROR : Invalid Input!!!\n\n");
+
+            printf("Please enter a valid input.\n\n");
+
+            continue;
+        }
+
+        if (is_an_integer && temp_roll_no < 1)
+        {
+            printf("Roll Number can't be less than 1.\n\n");
+
+            printf("Please enter a valid input.\n\n");
+
+            is_an_integer = false;
+        }
+
+    } while (!is_an_integer);
+
+    while ((fscanf(file1, "%d| %49[^|]|%f",
+                   &s.roll,
+                   s.name,
+                   &s.marks)) == 3)
+    {
+
+        if (s.roll == temp_roll_no)
+        {
+            continue;
+        }
+
+        fprintf(file2, "%d|%s|%.2f\n", s.roll, s.name, s.marks);
     }
 
     if (!close_file(file1))
